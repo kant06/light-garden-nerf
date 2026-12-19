@@ -1,2 +1,38 @@
-# light-garden-nerf
-Light Garden — A playable NeRF garden with sparse voxel refinement for player views, density-based navigation and a WebGL 2 renderer.
+# Light Garden · 빛결 정원
+
+**NeRF를 활용한 오픈월드 게임 생태계 구축**  
+*Building a NeRF-Based Open-World Game Ecosystem*  
+Jichan Seo · School of Software, Kookmin University
+
+[영문 논문 (PDF)](Light_Garden.pdf) · [Word 원고](Light_Garden.docx) · [학습 및 게임 코드](NeRF_DLPC_LightGarden_HD.ipynb)
+
+![WebGL 2에서 렌더링한 빛결 정원의 광장, 풍차와 열매 덤불](garden.jpeg)
+
+## 어떤 곳을 더 정밀하게 복원해야 할까?
+
+한정된 그래픽 메모리로 정원 전체를 복원할 때 플레이어가 가까이 다가가는 꽃이나 가로등을 얼마나 선명하게 보여 줄 수 있을까? 빛결 정원에서는 합성 RGB-D 영상 301장으로 정원의 방사장을 학습한다. 눈높이 카메라와 표면 사이의 거리, 초기 모델의 복원 오차, 경계 정보를 이용해 고해상도 복셀을 배치한다.
+
+학습한 밀도에서 이동 가능한 지면을 찾고 토끼가 A*로 열매가 남아 있는 덤불까지 경로를 계산한다. 플레이어가 마지막 열매를 따면 토끼의 목적지가 바뀐다. 논문 그림 7에서 채집 전후의 변화를 볼 수 있다.
+
+## 실행
+
+1. Python 3.12 환경에서 PyTorch, NumPy, SciPy, Pillow와 IPython을 사용할 수 있는 Jupyter 커널을 선택한다. 논문 실험은 국민대학교 DLPC의 RTX A5000과 PyTorch 2.14.0+cu133에서 진행했다.
+2. [NeRF_DLPC_LightGarden_HD.ipynb](NeRF_DLPC_LightGarden_HD.ipynb)를 열고 모든 셀을 순서대로 실행한다. 노트북에서 학습 데이터와 카메라 경로를 생성한다. CUDA를 사용할 수 없으면 축소 설정으로 전환하므로 논문의 수치와 달라질 수 있다.
+3. 실행할 때마다 생성되는 `lightgarden_hd_*` 폴더에서 `LightGarden_HD.html`을 WebGL 2 지원 브라우저로 연다. `Comparison.html`은 참조 영상과 복원 결과를 보여 준다. 평가 수치는 `mean.csv`와 `paired_views.csv`에 저장된다.
+
+탐험 중 **WASD**로 이동하고 **마우스 드래그**로 시점을 바꾼다. 덤불 근처에서 **E**로 채집하고 **Esc**로 전경으로 돌아간다.
+
+## 실험 결과
+
+같은 텍스처 용량(232.93 MiB)에서 블록 배치 방법을 바꿔 학습에 사용하지 않은 23개 시점을 비교했다.
+
+| 배치 방법 | 평균 PSNR (dB) | 평균 SSIM |
+| --- | ---: | ---: |
+| F · 무작위 배치 | 24.15 | 0.7710 |
+| G · 우선순위 배치 | 25.16 | 0.8192 |
+
+전체 영상 기준으로 23개 시점 모두에서 두 지표가 개선됐다. 보행 시점 한 곳에서는 경계 PSNR이 0.185 dB 낮아졌다. 게임의 비교 슬라이더는 기본 격자 E와 정밀 격자를 추가한 G를 보여 준다.
+
+브라우저 성능은 G에서 토끼와 열매를 고정하고 1280 × 720 해상도로 같은 30초 경로를 세 번 측정했다. 평균 **56.77 ± 0.20 FPS**, 평균 프레임 간격 **17.62 ± 0.06 ms**를 기록했다. 실제 탐험에서는 카메라 움직임에 따라 렌더링 해상도가 달라진다.
+
+선행 연구와 참고한 공개 구현은 논문 표 1과 노트북 마지막 셀에 정리했다.

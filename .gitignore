@@ -1,0 +1,4 @@
+.ipynb_checkpoints/
+__pycache__/
+lightgarden_hd_*/
+lightgarden_hd_*.zip
